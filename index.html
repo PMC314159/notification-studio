@@ -4,7 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7fa"><title>알림 스튜디오</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%239789d7'/%3E%3Cpath d='M14 17h36v25H29l-10 8v-8h-5z' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="./"><span class="brand-icon">▤</span> 알림 스튜디오</a><span class="local-note">이미지는 이 브라우저에서만 처리됩니다</span><button id="projectSave" class="quiet">프로젝트 저장</button><label class="quiet file-button">불러오기<input id="projectLoad" type="file" accept="application/json,.json" hidden></label></header>
@@ -52,11 +52,15 @@
         <p id="overflowWarning" class="warning" hidden></p>
         <button id="export" class="export-button">GIF 저장</button>
         <div id="exportProgress" hidden><progress max="100" value="0"></progress><div class="progress-row"><span id="progressText">준비 중</span><button id="cancelExport" class="quiet">취소</button></div></div>
-        <a id="downloadAgain" class="download-again" hidden>파일 다시 다운로드</a>
+        <div id="saveResult" class="save-result" hidden>
+          <strong>파일 준비 완료</strong>
+          <div class="save-actions"><a id="downloadAgain" class="save-link">다운로드</a><button id="shareFile" type="button" hidden>공유 · 휴대폰에 저장</button><a id="openFile" class="save-link" target="_blank" rel="noopener" hidden>파일 열기</a></div>
+          <p id="saveHelp" class="hint"></p>
+        </div>
         <p id="status" class="status" role="status" aria-live="polite"></p>
       </div></details>
     </aside>
   </main>
   <footer><span>NOTIFICATION STUDIO</span><span>PNG · GIF · VIDEO</span></footer>
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body></html>

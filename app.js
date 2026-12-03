@@ -1,11 +1,12 @@
-import { GIFEncoder, quantize, applyPalette } from './vendor/gifenc.js';
+import { GIFEncoder } from './vendor/gifenc.js';
+import { sharedPalette, paletteMapper } from './gif-colors.js';
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.js';
 
 const $ = id => document.getElementById(id);
 const preview = $('preview'), ctx = preview.getContext('2d');
 const fields = ['ratio','customW','customH','fit','bgColor','zoom','posX','posY','theme','arrival','appName','cardWidth','fontSize','opacity','marginX','marginY','interval','slide','hold','loop','credit','creditColor','creditSize','resolution','fps'];
 let messages = [{name:'과장님',text:'주무십니까?'},{name:'과장님',text:'지금 퇴근합니다.'},{name:'과장님',text:'붕어빵 사가겠습니다.'}];
-let image = null, imageData = '', format = 'gif', playing = false, playStart = 0, raf = 0, busy = false, cancelled = false, downloadURL;
+let image = null, imageData = '', format = 'gif', playing = false, playStart = 0, raf = 0, busy = false, cancelled = false, downloadURL, savedFile;
 const base = document.createElement('canvas');
 let baseDirty = true;
 const number = id => Number($(id).value);
@@ -189,26 +190,49 @@ function setFormat(value) {
 document.querySelectorAll('[data-format]').forEach(b=>b.onclick=()=>setFormat(b.dataset.format));
 function download(blob,filename) {
   if(downloadURL)URL.revokeObjectURL(downloadURL);downloadURL=URL.createObjectURL(blob);
-  const a=$('downloadAgain');a.href=downloadURL;a.download=filename;a.hidden=false;a.click();
+  savedFile=new File([blob],filename,{type:blob.type});
+  const a=$('downloadAgain');a.href=downloadURL;a.download=filename;
+  const open=$('openFile');open.href=downloadURL;open.hidden=!/^(image|video)\//.test(blob.type);
+  let canShare=false;
+  try{canShare=Boolean(navigator.share && navigator.canShare?.({files:[savedFile]}));}catch{}
+  $('shareFile').hidden=!canShare;$('saveResult').hidden=false;
+  $('saveHelp').textContent=canShare?'휴대폰은 공유 메뉴에서 이미지 저장, 비디오 저장 또는 파일에 저장을 선택할 수 있습니다.':'다운로드를 눌러 저장하세요. 파일이 열리면 브라우저의 공유·저장 메뉴를 이용하세요.';
+  // A real tap after encoding retains user activation on mobile browsers.
+  // Keep the result and blob URL available if automatic downloads are blocked.
+  if(!matchMedia('(pointer: coarse)').matches)a.click();
 }
+$('shareFile').onclick=async()=>{
+  if(!savedFile)return;
+  try{await navigator.share({files:[savedFile]});status('공유 메뉴를 닫았습니다. 저장 여부는 선택한 앱에서 확인해 주세요.');}
+  catch(e){if(e.name!=='AbortError')status('공유하지 못했습니다. 다운로드 또는 파일 열기를 이용해 주세요.');}
+};
 function updateProgress(value,text) {$('exportProgress').querySelector('progress').value=value;$('progressText').textContent=text;}
 function checkCancel(){if(cancelled)throw new DOMException('저장을 취소했습니다.','AbortError');}
 const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function exportGIF(c,w,h) {
   const encoder=GIFEncoder(),fps=number('fps'),count=Math.ceil(duration()*fps)+1;
   const context=c.getContext('2d',{willReadFrequently:true});
+  const sample=document.createElement('canvas');
+  sample.width=Math.min(256,w);sample.height=Math.max(1,Math.round(h*sample.width/w));
+  const sampleContext=sample.getContext('2d',{willReadFrequently:true}),samples=[];
+  for(const t of [0,duration()/2,duration()]) {
+    checkCancel();draw(context,w,h,t);sampleContext.drawImage(c,0,0,sample.width,sample.height);
+    samples.push(sampleContext.getImageData(0,0,sample.width,sample.height).data);
+    await yieldUI();
+  }
+  const palette=sharedPalette(samples),map=paletteMapper(palette);
   for(let i=0;i<count;i++) {
     checkCancel();draw(context,w,h,Math.min(i/fps,duration()));
     const rgba=context.getImageData(0,0,w,h).data;
-    const palette=quantize(rgba,256);const index=applyPalette(rgba,palette);
-    encoder.writeFrame(index,w,h,{palette,delay:Math.round(1000/fps),repeat:0});
+    const index=map(rgba);
+    encoder.writeFrame(index,w,h,{...(i===0?{palette}:{}),delay:Math.round(1000/fps),repeat:0});
     updateProgress(Math.round((i+1)/count*100),`GIF 변환 ${i+1} / ${count} 프레임`);await yieldUI();
   }
   encoder.finish();return new Blob([encoder.bytes()],{type:'image/gif'});
 }
 async function exportVideo(c,w,h) {
   if(typeof VideoEncoder!=='undefined' && typeof VideoFrame!=='undefined') {
-    const config={codec:'avc1.420034',width:w,height:h,bitrate:6000000,framerate:30,avc:{format:'avc'}};
+    const config={codec:'avc1.42002a',width:w,height:h,bitrate:6000000,framerate:30,avc:{format:'avc'}};
     const support=await VideoEncoder.isConfigSupported(config).catch(()=>({supported:false}));
     if(support.supported) {
       const target=new ArrayBufferTarget();
@@ -260,7 +284,7 @@ async function exportRecordedVideo(c,w,h) {
 $('cancelExport').onclick=()=>{cancelled=true;};
 $('export').onclick=async()=>{
   if(busy)return;
-  stop();busy=true;cancelled=false;document.body.classList.add('busy');$('export').disabled=true;$('exportProgress').hidden=false;$('downloadAgain').hidden=true;status('');updateProgress(0,'준비 중');
+  stop();busy=true;cancelled=false;document.body.classList.add('busy');$('export').disabled=true;$('exportProgress').hidden=false;status('');updateProgress(0,'준비 중');
   try{
     const size=format==='gif'?Math.min(720,number('resolution')):number('resolution');
     const [w,h]=dimensions(size),c=document.createElement('canvas');c.width=w;c.height=h;baseDirty=true;
@@ -269,13 +293,13 @@ $('export').onclick=async()=>{
     else if(format==='gif'){blob=await exportGIF(c,w,h);ext='gif';}
     else {blob=await exportVideo(c,w,h);ext=blob.type.startsWith('video/mp4')?'mp4':'webm';}
     checkCancel();if(!blob?.size)throw Error('파일을 만들지 못했습니다. 해상도를 낮춰 다시 시도해 주세요.');
-    download(blob,`notification-${Date.now()}.${ext}`);status(`${ext.toUpperCase()} 저장 완료 · ${w} × ${h} · ${(blob.size/1024/1024).toFixed(1)}MB`);
+    download(blob,`notification-${Date.now()}.${ext}`);status(`${ext.toUpperCase()} 파일 준비 완료 · ${w} × ${h} · ${(blob.size/1024/1024).toFixed(1)}MB`);
   }catch(e){status(e.message||'저장에 실패했습니다. 다시 시도해 주세요.');}
   finally{busy=false;document.body.classList.remove('busy');$('export').disabled=false;$('exportProgress').hidden=true;refresh();}
 };
 $('projectSave').onclick=()=>{
   const project={version:1,settings:settings(),messages,image:imageData,imageName:$('imageName').textContent};
-  download(new Blob([JSON.stringify(project)],{type:'application/json'}),'notification-project.json');status('프로젝트를 저장했습니다. 이미지와 메시지가 함께 저장됩니다.');
+  download(new Blob([JSON.stringify(project)],{type:'application/json'}),'notification-project.json');status('프로젝트 파일 준비 완료. 다운로드를 눌러 이미지와 메시지를 함께 보관할 수 있습니다.');
 };
 $('projectLoad').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
