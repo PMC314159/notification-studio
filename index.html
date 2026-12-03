@@ -10,8 +10,8 @@
   <header class="topbar"><a class="brand" href="./"><span class="brand-icon">▤</span> 알림 스튜디오</a><span class="local-note">이미지는 이 브라우저에서만 처리됩니다</span><button id="projectSave" class="quiet">프로젝트 저장</button><label class="quiet file-button">불러오기<input id="projectLoad" type="file" accept="application/json,.json" hidden></label></header>
   <main>
     <section class="workspace" aria-label="미리보기">
-      <div class="preview-heading"><div><span class="eyebrow">PREVIEW</span><h1>미리보기</h1></div><span id="sizeLabel" class="pill">1080 × 1080</span></div>
-      <div class="stage"><div class="canvas-wrap"><canvas id="preview" width="1080" height="1080" aria-label="메시지 알림 미리보기"></canvas></div></div>
+      <div class="preview-heading"><div><span class="eyebrow">PREVIEW</span><h1>미리보기</h1></div><span id="sizeLabel" class="pill">864 × 1080</span></div>
+      <div class="stage"><div class="canvas-wrap"><canvas id="preview" width="864" height="1080" aria-label="메시지 알림 미리보기"></canvas></div></div>
       <div class="player"><button id="play" class="play-button" title="처음부터 재생">▶ <span>재생</span></button><input id="timeline" type="range" min="0" max="6" step="0.01" value="6" aria-label="재생 위치"><span id="timeLabel">0:06 / 0:06</span><button id="lastFrame" class="quiet">최종 화면</button></div>
       <p id="previewHint" class="hint">이미지를 올리면 바로 미리보기에 적용됩니다.</p>
     </section>
@@ -19,7 +19,7 @@
       <div class="editor-heading"><h2>편집</h2><span>변경 사항 실시간 적용</span></div>
       <details open><summary>이미지 · 화면<span class="summary-meta">배경과 비율</span></summary><div class="section-content">
         <label class="upload"><input id="imageUpload" type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden><span class="upload-icon">＋</span><strong>메인 이미지 업로드</strong><small id="imageName">PNG, JPG, WebP, AVIF</small></label>
-        <div class="field"><label for="ratio">화면 비율</label><select id="ratio"><option value="1:1">1:1 · 정사각형</option><option value="4:5">4:5 · 세로형</option><option value="3:4">3:4 · 세로형</option><option value="9:16">9:16 · 스토리</option><option value="16:9">16:9 · 가로형</option><option value="original">원본 이미지</option><option value="custom">직접 입력</option></select></div>
+        <div class="field"><label for="ratio">화면 비율</label><select id="ratio"><optgroup label="세로형"><option value="4:5">4:5 · 세로형</option><option value="3:4">3:4 · 세로형</option><option value="2:3">2:3 · 세로형</option><option value="9:16">9:16 · 스토리</option></optgroup><optgroup label="가로형"><option value="5:4">5:4 · 가로형</option><option value="4:3">4:3 · 가로형</option><option value="3:2">3:2 · 가로형</option><option value="16:9">16:9 · 가로형</option></optgroup><option value="original">원본 이미지</option><option value="custom">직접 입력</option></select></div>
         <div id="customSize" class="two-col" hidden><div class="field"><label for="customW">가로 비율</label><input id="customW" type="number" min="1" max="100" value="4"></div><div class="field"><label for="customH">세로 비율</label><input id="customH" type="number" min="1" max="100" value="3"></div></div>
         <div class="two-col"><div class="field"><label for="fit">이미지 맞춤</label><select id="fit"><option value="cover">화면 채우기</option><option value="contain">전체 보이기</option></select></div><div class="field"><label for="bgColor">여백 색상</label><input id="bgColor" type="color" value="#e4e1ee"></div></div>
         <div class="field"><label for="zoom">이미지 확대 <output id="zoomOut">100%</output></label><input id="zoom" type="range" min="100" max="250" value="100"></div>
@@ -30,7 +30,7 @@
       <details><summary>알림 스타일<span class="summary-meta">크기 · 색상 · 위치</span></summary><div class="section-content">
         <div class="two-col"><div class="field"><label for="theme">스타일</label><select id="theme"><option value="light">라이트</option><option value="dark">다크</option></select></div><div class="field"><label for="arrival">도착 시간</label><select id="arrival"><option>지금</option><option>방금</option><option>now</option></select></div></div>
         <div class="field"><label for="appName">앱 이름</label><input id="appName" value="MESSAGES" maxlength="30"></div>
-        <div class="field"><label for="cardWidth">알림 너비 <output id="cardWidthOut">64%</output></label><input id="cardWidth" type="range" min="30" max="94" value="64"></div>
+        <div class="field"><label for="cardWidth">알림 너비 · 짧은 변 기준 <output id="cardWidthOut">44%</output></label><input id="cardWidth" type="range" min="25" max="94" value="44"></div>
         <div class="field"><label for="fontSize">글자 크기 <output id="fontSizeOut">100%</output></label><input id="fontSize" type="range" min="65" max="150" value="100"></div>
         <div class="field"><label for="opacity">배경 불투명도 <output id="opacityOut">85%</output></label><input id="opacity" type="range" min="20" max="100" value="85"></div>
         <div class="two-col"><div class="field"><label for="marginX">왼쪽 여백 <output id="marginXOut">4%</output></label><input id="marginX" type="range" min="1" max="30" value="4"></div><div class="field"><label for="marginY">위쪽 여백 <output id="marginYOut">4%</output></label><input id="marginY" type="range" min="1" max="30" value="4"></div></div>
@@ -58,5 +58,5 @@
     </aside>
   </main>
   <footer><span>NOTIFICATION STUDIO</span><span>PNG · GIF · VIDEO</span></footer>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body></html>

@@ -4,7 +4,7 @@ import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.js';
 const $ = id => document.getElementById(id);
 const preview = $('preview'), ctx = preview.getContext('2d');
 const fields = ['ratio','customW','customH','fit','bgColor','zoom','posX','posY','theme','arrival','appName','cardWidth','fontSize','opacity','marginX','marginY','interval','slide','hold','loop','credit','creditColor','creditSize','resolution','fps'];
-let messages = [{name:'서윤',text:'오늘 하늘 봤어?'},{name:'서윤',text:'네가 좋아하는 색이야.'},{name:'서윤',text:'조금 있다가 만나 ☁️'}];
+let messages = [{name:'과장님',text:'주무십니까?'},{name:'과장님',text:'지금 퇴근합니다.'},{name:'과장님',text:'붕어빵 사가겠습니다.'}];
 let image = null, imageData = '', format = 'gif', playing = false, playStart = 0, raf = 0, busy = false, cancelled = false, downloadURL;
 const base = document.createElement('canvas');
 let baseDirty = true;
@@ -17,7 +17,7 @@ function dimensions(longSide=1080) {
   let w,h;
   if ($('ratio').value==='original' && image) {w=image.naturalWidth;h=image.naturalHeight;}
   else if ($('ratio').value==='custom') {w=Math.max(1,Math.min(100,number('customW')||1));h=Math.max(1,Math.min(100,number('customH')||1));}
-  else [w,h]=($('ratio').value==='original'?'1:1':$('ratio').value).split(':').map(Number);
+  else [w,h]=($('ratio').value==='original'?'4:5':$('ratio').value).split(':').map(Number);
   // Even dimensions keep browser video encoders happy.
   return [Math.max(2,Math.round(longSide*w/Math.max(w,h)/2)*2),Math.max(2,Math.round(longSide*h/Math.max(w,h)/2)*2)];
 }
@@ -52,8 +52,9 @@ function wrap(c,text,maxWidth) {
   return lines;
 }
 function layout(c,w,h) {
-  const unit=Math.min(w,h), f=unit*.029*number('fontSize')/100, pad=unit*.026, gap=unit*.014;
-  const cw=w*number('cardWidth')/100, textWidth=Math.max(12,cw-2*pad);
+  const unit=Math.min(w,h), f=unit*.021*number('fontSize')/100, pad=unit*.019, gap=unit*.01;
+  // Use the shorter edge so landscape ratios never stretch the notification.
+  const cw=unit*number('cardWidth')/100, textWidth=Math.max(12,cw-2*pad);
   const cards=messages.map(m=>{
     c.font=font(f,600);const names=wrap(c,m.name||' ',textWidth);
     c.font=font(f);const lines=wrap(c,m.text||' ',textWidth);
@@ -77,7 +78,7 @@ function draw(c,w,h,t) {
     const card=l.cards[i], start=-(card.height+l.y/l.scale+20);
     let y=0;for(let j=i+1;j<l.cards.length;j++)y+=(l.cards[j].height+l.gap)*eased[j];
     y+=(1-eased[i])*start;
-    const {cw,pad,f}=l, r=Math.min(w,h)*.026;
+    const {cw,pad,f}=l, r=Math.min(w,h)*.019;
     c.save();c.globalAlpha=Math.min(1,progress[i]*4);
     roundRect(c,0,y,cw,card.height,r);c.shadowColor='#15102124';c.shadowBlur=14;c.shadowOffsetY=4;c.fillStyle=dark?'#24232c':'#faf8fc';
     // The translucent panel samples the same image used by exports.
