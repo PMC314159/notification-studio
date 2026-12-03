@@ -30,10 +30,11 @@
       <details><summary>알림 스타일<span class="summary-meta">크기 · 색상 · 위치</span></summary><div class="section-content">
         <div class="two-col"><div class="field"><label for="theme">스타일</label><select id="theme"><option value="light">라이트</option><option value="dark">다크</option></select></div><div class="field"><label for="arrival">도착 시간</label><select id="arrival"><option>지금</option><option>방금</option><option>now</option></select></div></div>
         <div class="field"><label for="appName">앱 이름</label><input id="appName" value="MESSAGES" maxlength="30"></div>
+        <div class="field"><label for="position">알림 위치</label><select id="position"><option value="top-left">왼쪽 상단</option><option value="bottom-right">오른쪽 하단</option><option value="bottom-left">왼쪽 하단</option><option value="top-right">오른쪽 상단</option></select></div>
         <div class="field"><label for="cardWidth">알림 너비 · 짧은 변 기준 <output id="cardWidthOut">44%</output></label><input id="cardWidth" type="range" min="25" max="94" value="44"></div>
         <div class="field"><label for="fontSize">글자 크기 <output id="fontSizeOut">100%</output></label><input id="fontSize" type="range" min="65" max="150" value="100"></div>
         <div class="field"><label for="opacity">배경 불투명도 <output id="opacityOut">85%</output></label><input id="opacity" type="range" min="20" max="100" value="85"></div>
-        <div class="two-col"><div class="field"><label for="marginX">왼쪽 여백 <output id="marginXOut">4%</output></label><input id="marginX" type="range" min="1" max="30" value="4"></div><div class="field"><label for="marginY">위쪽 여백 <output id="marginYOut">4%</output></label><input id="marginY" type="range" min="1" max="30" value="4"></div></div>
+        <div class="two-col"><div class="field"><label for="marginX">가로 여백 <output id="marginXOut">4%</output></label><input id="marginX" type="range" min="1" max="30" value="4"></div><div class="field"><label for="marginY">세로 여백 <output id="marginYOut">4%</output></label><input id="marginY" type="range" min="1" max="30" value="4"></div></div>
       </div></details>
       <details><summary>애니메이션<span class="summary-meta">도착 간격 · 재생 시간</span></summary><div class="section-content">
         <div class="field"><label for="interval">메시지 도착 간격 <output id="intervalOut">1.2초</output></label><input id="interval" type="range" min="0.5" max="4" step="0.1" value="1.2"></div>
@@ -62,5 +63,5 @@
     </aside>
   </main>
   <footer><span>NOTIFICATION STUDIO</span><span>PNG · GIF · VIDEO</span></footer>
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body></html>

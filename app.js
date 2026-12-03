@@ -4,7 +4,7 @@ import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.js';
 
 const $ = id => document.getElementById(id);
 const preview = $('preview'), ctx = preview.getContext('2d');
-const fields = ['ratio','customW','customH','fit','bgColor','zoom','posX','posY','theme','arrival','appName','cardWidth','fontSize','opacity','marginX','marginY','interval','slide','hold','loop','credit','creditColor','creditSize','resolution','fps'];
+const fields = ['ratio','customW','customH','fit','bgColor','zoom','posX','posY','theme','arrival','appName','cardWidth','fontSize','opacity','position','marginX','marginY','interval','slide','hold','loop','credit','creditColor','creditSize','resolution','fps'];
 let messages = [{name:'과장님',text:'주무십니까?'},{name:'과장님',text:'지금 퇴근합니다.'},{name:'과장님',text:'붕어빵 사가겠습니다.'}];
 let image = null, imageData = '', format = 'gif', playing = false, playStart = 0, raf = 0, busy = false, cancelled = false, downloadURL, savedFile;
 const base = document.createElement('canvas');
@@ -62,10 +62,26 @@ function layout(c,w,h) {
     return {names,lines,height:pad*2+f*.86+f*.55+(names.length+lines.length)*f*1.34};
   });
   const total=cards.reduce((sum,m)=>sum+m.height,0)+gap*Math.max(0,cards.length-1);
-  const x=w*number('marginX')/100,y=h*number('marginY')/100;
-  const availableH=h-y-unit*($('credit').value.trim()?.09:.035);
-  const scale=Math.min(1,availableH/Math.max(1,total),(w-x-unit*.025)/cw);
-  return {cards,f,pad,gap,cw,x,y,scale};
+  const marginX=w*number('marginX')/100,marginY=h*number('marginY')/100;
+  const bottom=$('position').value.startsWith('bottom'),right=$('position').value.endsWith('right');
+  const bottomInset=unit*($('credit').value.trim()?.09:.035);
+  const y=bottom?h-Math.max(marginY,bottomInset):marginY;
+  const availableH=bottom?y-unit*.035:h-y-bottomInset;
+  const scale=Math.min(1,availableH/Math.max(1,total),(w-marginX-unit*.025)/cw);
+  const x=right?w-marginX-cw*scale:marginX;
+  return {cards,f,pad,gap,cw,x,y,scale,bottom};
+}
+function notificationY(l,i,eased,unit) {
+  let target=0;
+  if(l.bottom) {
+    // Keep older messages at the bottom; new messages arrive just above them.
+    for(let j=0;j<=i;j++)target-=l.cards[j].height+(j>0?l.gap:0);
+  }else {
+    for(let j=i+1;j<l.cards.length;j++)target+=(l.cards[j].height+l.gap)*eased[j];
+  }
+  // A short local drop, with the starting point inside the image at every corner.
+  const distance=Math.min(unit*.035/l.scale,Math.max(0,(l.y/l.scale+target)*.75));
+  return target-distance*(1-eased[i]);
 }
 function draw(c,w,h,t) {
   if(baseDirty || base.width!==w || base.height!==h)makeBackdrop(w,h);
@@ -76,9 +92,7 @@ function draw(c,w,h,t) {
   c.save();c.translate(l.x,l.y);c.scale(l.scale,l.scale);
   for(let i=0;i<l.cards.length;i++) {
     if(!progress[i])continue;
-    const card=l.cards[i], start=-(card.height+l.y/l.scale+20);
-    let y=0;for(let j=i+1;j<l.cards.length;j++)y+=(l.cards[j].height+l.gap)*eased[j];
-    y+=(1-eased[i])*start;
+    const card=l.cards[i], y=notificationY(l,i,eased,Math.min(w,h));
     const {cw,pad,f}=l, r=Math.min(w,h)*.019;
     c.save();c.globalAlpha=Math.min(1,progress[i]*4);
     roundRect(c,0,y,cw,card.height,r);c.shadowColor='#15102124';c.shadowBlur=14;c.shadowOffsetY=4;c.fillStyle=dark?'#24232c':'#faf8fc';
@@ -310,6 +324,7 @@ $('projectLoad').onchange=async e=>{
     // Validate a candidate before changing the current document.
     let candidate=null;
     if(p.image){if(typeof p.image!=='string'||!/^data:image\/(png|jpeg|webp|avif);base64,/.test(p.image))throw Error('프로젝트 이미지 형식이 올바르지 않습니다.');candidate=new Image();candidate.src=p.image;await candidate.decode();}
+    if(p.settings.position===undefined)$('position').value='top-left';
     for(const id of fields){const el=$(id),v=p.settings[id];if(v===undefined)continue;if(el.type==='checkbox')el.checked=v===true;else if(el.tagName==='SELECT'){if([...el.options].some(o=>o.value===v))el.value=v;}else if(el.type==='range'||el.type==='number'){const n=Number(v);if(Number.isFinite(n))el.value=Math.max(Number(el.min),Math.min(Number(el.max),n));}else if(el.type==='color'){if(/^#[\da-f]{6}$/i.test(v))el.value=v;}else el.value=String(v).slice(0,el.maxLength>0?el.maxLength:100);}
     image=candidate;imageData=p.image||'';$('imageName').textContent=image?String(p.imageName||'업로드한 이미지'):'PNG, JPG, WebP, AVIF';messages=p.messages.map(m=>({...m}));renderMessages();refresh();status('프로젝트를 불러왔습니다.');
   }catch(error){status(error.message||'프로젝트를 불러오지 못했습니다.');}
