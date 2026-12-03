@@ -1,5 +1,5 @@
 import { GIFEncoder } from './vendor/gifenc.js';
-import { sharedPalette, paletteMapper } from './gif-colors.js';
+import { sharedPalette, paletteMapper } from './gif-colors.js?v=2';
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.js';
 
 const $ = id => document.getElementById(id);
@@ -198,7 +198,7 @@ function setFormat(value) {
   format=value;document.querySelectorAll('[data-format]').forEach(b=>{b.classList.toggle('selected',b.dataset.format===format);b.setAttribute('aria-pressed',String(b.dataset.format===format));});
   $('fpsField').hidden=format!=='gif';
   const type=videoType();
-  $('formatHint').textContent=format==='gif'?'GIF는 긴 변 최대 720px로 저장됩니다. 반복 재생합니다.':format==='png'?'모든 메시지가 표시된 최종 화면을 PNG로 저장합니다.':typeof VideoEncoder!=='undefined'?'MP4 · 30fps로 저장합니다. 미지원 브라우저에서는 실시간 녹화로 전환됩니다.':type?`영상은 ${type.startsWith('video/mp4')?'MP4':'WebM'}로 저장됩니다. 저장 중에는 이 탭을 열어 두세요.`:'이 브라우저는 영상 저장을 지원하지 않습니다. Chrome 또는 Edge를 사용해 주세요.';
+  $('formatHint').textContent=format==='gif'?'선택한 해상도로 반복 GIF를 저장합니다. 1080px 이상을 권장하며, 고해상도는 용량과 변환 시간이 늘어납니다.':format==='png'?'모든 메시지가 표시된 최종 화면을 PNG로 저장합니다.':typeof VideoEncoder!=='undefined'?'MP4 · 30fps로 저장합니다. 미지원 브라우저에서는 실시간 녹화로 전환됩니다.':type?`영상은 ${type.startsWith('video/mp4')?'MP4':'WebM'}로 저장됩니다. 저장 중에는 이 탭을 열어 두세요.`:'이 브라우저는 영상 저장을 지원하지 않습니다. Chrome 또는 Edge를 사용해 주세요.';
   $('export').textContent={gif:'GIF 저장',png:'이미지 저장',video:'영상 저장'}[format];
 }
 document.querySelectorAll('[data-format]').forEach(b=>b.onclick=()=>setFormat(b.dataset.format));
@@ -227,19 +227,29 @@ async function exportGIF(c,w,h) {
   const encoder=GIFEncoder(),fps=number('fps'),count=Math.ceil(duration()*fps)+1;
   const context=c.getContext('2d',{willReadFrequently:true});
   const sample=document.createElement('canvas');
-  sample.width=Math.min(256,w);sample.height=Math.max(1,Math.round(h*sample.width/w));
+  sample.width=Math.min(512,w);sample.height=Math.max(1,Math.round(h*sample.width/w));
   const sampleContext=sample.getContext('2d',{willReadFrequently:true}),samples=[];
   for(const t of [0,duration()/2,duration()]) {
     checkCancel();draw(context,w,h,t);sampleContext.drawImage(c,0,0,sample.width,sample.height);
     samples.push(sampleContext.getImageData(0,0,sample.width,sample.height).data);
     await yieldUI();
   }
-  const palette=sharedPalette(samples),map=paletteMapper(palette);
+  const color=$('creditColor').value;
+  const palette=sharedPalette(samples,[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))),map=paletteMapper(palette);
+  let previous;
   for(let i=0;i<count;i++) {
     checkCancel();draw(context,w,h,Math.min(i/fps,duration()));
     const rgba=context.getImageData(0,0,w,h).data;
-    const index=map(rgba);
-    encoder.writeFrame(index,w,h,{...(i===0?{palette}:{}),delay:Math.round(1000/fps),repeat:0});
+    const index=map(rgba,w);
+    let frame=index;
+    if(previous) {
+      // Preserve the previous frame and encode only changed pixels. The fixed
+      // palette and spatial dither make the background identical frame to frame.
+      frame=new Uint8Array(index.length);frame.fill(255);
+      for(let j=0;j<index.length;j++)if(index[j]!==previous[j])frame[j]=index[j];
+    }
+    encoder.writeFrame(frame,w,h,{...(i===0?{palette}:{}),transparent:i>0,transparentIndex:255,dispose:1,delay:Math.round(1000/fps),repeat:0});
+    previous=index;
     updateProgress(Math.round((i+1)/count*100),`GIF 변환 ${i+1} / ${count} 프레임`);await yieldUI();
   }
   encoder.finish();return new Blob([encoder.bytes()],{type:'image/gif'});
@@ -300,7 +310,7 @@ $('export').onclick=async()=>{
   if(busy)return;
   stop();busy=true;cancelled=false;document.body.classList.add('busy');$('export').disabled=true;$('exportProgress').hidden=false;status('');updateProgress(0,'준비 중');
   try{
-    const size=format==='gif'?Math.min(720,number('resolution')):number('resolution');
+    const size=number('resolution');
     const [w,h]=dimensions(size),c=document.createElement('canvas');c.width=w;c.height=h;baseDirty=true;
     await yieldUI();let blob,ext;
     if(format==='png'){draw(c.getContext('2d'),w,h,duration());blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));ext='png';}
